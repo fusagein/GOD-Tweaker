@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>GOD Tweaker — Settings</title>
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body>
+  <div class="page">
+    <div class="header">
+      <div class="logo">
+        <img src="icons/icon128.png" alt="">
+        <h1>GOD Tweaker</h1>
+      </div>
+      <p>Personalize every website — fonts, accent color, text spacing, bypass rules, new tab and full backup. Changes apply instantly.</p>
+    </div>
+
+    <!-- Appearance -->
+    <div class="section">
+      <div class="section-title">Appearance</div>
+      <div class="card">
+        <div class="row">
+          <div>
+            <div class="row-label">Theme</div>
+            <div class="row-desc">Dark (#101010 / #161616) or light (white)</div>
+          </div>
+          <select id="themeSelect">
+            <option value="dark">Dark</option>
+            <option value="light">Light</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Font -->
+    <div class="section">
+      <div class="section-title">Custom Font</div>
+      <div class="card">
+        <div class="row">
+          <div>
+            <div class="row-label">Enable custom font</div>
+            <div class="row-desc">Apply Inter to all websites</div>
+          </div>
+          <label class="switch"><input type="checkbox" id="fontEnabled"><span class="track"></span></label>
+        </div>
+        <div class="row">
+          <div>
+            <div class="row-label">Font family</div>
+            <div class="row-desc">Bundled Inter or a system font</div>
+          </div>
+          <select id="fontFamily">
+            <option value="Inter">Inter (bundled)</option>
+            <option value="system-ui">System UI</option>
+            <option value="Segoe UI">Segoe UI</option>
+            <option value="Roboto">Roboto</option>
+            <option value="Georgia">Georgia</option>
+            <option value="Courier New">Courier New</option>
+          </select>
+        </div>
+        <div class="row">
+          <div>
+            <div class="row-label">Base font size</div>
+            <div class="row-desc">Body text size on websites</div>
+          </div>
+          <div class="slider-wrap">
+            <input type="range" id="fontSize" min="12" max="22" step="1" value="16">
+            <output id="fontSizeOut">16px</output>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Accent -->
+    <div class="section">
+      <div class="section-title">Accent Color</div>
+      <div class="card">
+        <div class="row">
+          <div>
+            <div class="row-label">Enable accent</div>
+            <div class="row-desc">Links, text selection, focus rings &amp; scrollbar</div>
+          </div>
+          <label class="switch"><input type="checkbox" id="accentEnabled"><span class="track"></span></label>
+        </div>
+        <div class="row">
+          <div>
+            <div class="row-label">Accent color</div>
+            <div class="row-desc">Pick a color or use a preset</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:14px;">
+            <div class="presets" id="presets"></div>
+            <input type="color" id="accentColor" value="#ffffff">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Line height -->
+    <div class="section">
+      <div class="section-title">Text Height</div>
+      <div class="card">
+        <div class="row">
+          <div>
+            <div class="row-label">Enable line height</div>
+            <div class="row-desc">Adjust vertical rhythm of text</div>
+          </div>
+          <label class="switch"><input type="checkbox" id="lineHeightEnabled"><span class="track"></span></label>
+        </div>
+        <div class="row">
+          <div>
+            <div class="row-label">Line height</div>
+            <div class="row-desc">1.0 = tight · 2.5 = airy</div>
+          </div>
+          <div class="slider-wrap">
+            <input type="range" id="lineHeight" min="1" max="2.5" step="0.05" value="1.6">
+            <output id="lineHeightOut">1.60</output>
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <div class="row-label">Letter spacing</div>
+            <div class="row-desc">Space between characters</div>
+          </div>
+          <div class="slider-wrap">
+            <input type="range" id="letterSpacing" min="-1" max="3" step="0.1" value="0">
+            <output id="letterSpacingOut">0.0px</output>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bypass -->
+    <div class="section">
+      <div class="section-title">Bypass Rules</div>
+      <div class="card">
+        <div id="rulesList"></div>
+        <div class="rule-form">
+          <input type="text" id="ruleFrom" placeholder="From — e.g. ||youtube.com">
+          <input type="text" id="ruleTo" placeholder="To — full URL (empty = block)">
+          <button class="btn" id="addRule">Add</button>
+        </div>
+        <div class="hint">
+          Leave <b>To</b> empty to block the site. Use <b>||domain.com</b> to match a domain and all its subdomains.
+          Rules apply to page loads only and take effect immediately.
+        </div>
+      </div>
+    </div>
+
+    <!-- New tab -->
+    <div class="section">
+      <div class="section-title">New Tab Page</div>
+      <div class="card">
+        <div class="row">
+          <div>
+            <div class="row-label">Clock &amp; date</div>
+            <div class="row-desc">Show time on the new tab page</div>
+          </div>
+          <label class="switch"><input type="checkbox" id="ntClock"><span class="track"></span></label>
+        </div>
+        <div class="row">
+          <div>
+            <div class="row-label">Search box</div>
+            <div class="row-desc">Search with your default engine</div>
+          </div>
+          <label class="switch"><input type="checkbox" id="ntSearch"><span class="track"></span></label>
+        </div>
+        <div class="row">
+          <div>
+            <div class="row-label">Background</div>
+            <div class="row-desc">Custom image or video wallpaper</div>
+          </div>
+          <select id="ntBgType">
+            <option value="none">None</option>
+            <option value="image">Image</option>
+            <option value="video">Video</option>
+          </select>
+        </div>
+        <div class="row" id="ntBgUrlRow">
+          <div>
+            <div class="row-label">Background URL</div>
+            <div class="row-desc">Direct link to an image or video file</div>
+          </div>
+          <input type="url" id="ntBgUrl" placeholder="https://…" style="min-width:240px;">
+        </div>
+        <div class="row" id="ntBgUploadRow">
+          <div>
+            <div class="row-label">Upload from device</div>
+            <div class="row-desc">Pick an image or video file from your system</div>
+          </div>
+          <div class="btn-row">
+            <label class="btn ghost sm" for="ntBgFile" style="cursor:pointer;">Choose file</label>
+            <button class="btn danger sm" id="ntBgRemove">Remove</button>
+          </div>
+          <input type="file" id="ntBgFile" accept="image/*" hidden>
+        </div>
+        <div class="row">
+          <div>
+            <div class="row-label">Dark overlay</div>
+            <div class="row-desc">Dim the wallpaper for readability</div>
+          </div>
+          <div class="slider-wrap">
+            <input type="range" id="ntBgOverlay" min="0" max="0.9" step="0.05" value="0.5">
+            <output id="ntBgOverlayOut">50%</output>
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <div class="row-label">Appearance effect</div>
+            <div class="row-desc">How the page appears when it opens</div>
+          </div>
+          <select id="ntEffect">
+            <option value="fade">Fade</option>
+            <option value="crt">CRT TV</option>
+            <option value="zoom">Zoom</option>
+            <option value="slide">Slide</option>
+            <option value="glitch">Glitch</option>
+            <option value="none">None</option>
+          </select>
+        </div>
+        <div class="row" style="align-items:flex-start;">
+          <div>
+            <div class="row-label">Quick links</div>
+            <div class="row-desc">One per line — Title | https://url</div>
+          </div>
+        </div>
+        <textarea id="ntLinks" rows="5" style="width:100%; background:var(--bg); border:1px solid var(--border-strong); color:var(--text); border-radius:var(--radius-sm); padding:12px; font-family:inherit; font-size:13.5px; resize:vertical; outline:none;"></textarea>
+        <div style="margin-top:12px;">
+          <button class="btn sm" id="saveLinks">Save links</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Backup -->
+    <div class="section">
+      <div class="section-title">Backup</div>
+      <div class="card">
+        <div class="row">
+          <div>
+            <div class="row-label">Export backup</div>
+            <div class="row-desc">Download all settings as a JSON file</div>
+          </div>
+          <button class="btn" id="exportBtn">Export</button>
+        </div>
+        <div class="row">
+          <div>
+            <div class="row-label">Import backup</div>
+            <div class="row-desc">Restore settings from a backup file</div>
+          </div>
+          <label class="btn ghost" for="importFile" style="cursor:pointer;">Import</label>
+          <input type="file" id="importFile" accept=".json,application/json" hidden>
+        </div>
+        <div class="row">
+          <div>
+            <div class="row-label">Reset everything</div>
+            <div class="row-desc">Restore factory defaults</div>
+          </div>
+          <button class="btn danger" id="resetBtn">Reset</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <span>GOD Tweaker v1.0.0</span>
+      <span>Manifest V3 · Inter · #101010 / #161616</span>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+  <script src="options.js"></script>
+</body>
+</html>

@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>New Tab</title>
+  <link rel="icon" href="icons/icon48.png">
+  <link rel="stylesheet" href="ui.css">
+  <script src="preload.js"></script>
+  <style>
+    html, body { background: #101010; }
+    html[data-theme="light"], html[data-theme="light"] body { background: #ffffff; }
+    body { min-height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+    /* ---------- background layers ---------- */
+    .bg-layer { position: fixed; inset: 0; z-index: 0; will-change: transform; }
+    .bg-layer img, .bg-layer video { width: 100%; height: 100%; object-fit: cover; display: block; transform: translateZ(0); }
+    .bg-overlay { position: fixed; inset: 0; z-index: 1; background: rgba(16, 16, 16, 0.5); pointer-events: none; }
+    .crt-overlay { display: none; }
+
+    /* ---------- custom context menu ---------- */
+    .ctx-menu {
+      position: fixed; z-index: 30; display: none;
+      background: var(--surface); border: 1px solid var(--border-strong);
+      border-radius: 10px; padding: 6px; min-width: 150px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+    .ctx-menu.open { display: block; animation: ctxPop 0.14s ease both; }
+    @keyframes ctxPop { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: none; } }
+    .ctx-menu button {
+      width: 100%; background: none; border: none; color: var(--text);
+      font-family: inherit; font-size: 13.5px; font-weight: 500;
+      text-align: left; padding: 9px 14px; border-radius: 7px; cursor: pointer;
+      transition: background 0.12s ease;
+    }
+    .ctx-menu button:hover { background: var(--surface-2); }
+
+    /* ---------- content ---------- */
+    .nt { flex: 1; position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 24px; }
+    .clock { font-size: 84px; font-weight: 700; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+    .date { font-size: 15px; color: var(--text-dim); margin-top: 12px; }
+    /* ---------- glass panels (pure black 50% + simple blur) ---------- */
+    .search {
+      margin-top: 44px; width: 100%; max-width: 560px; display: flex;
+      background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 999px; padding: 6px; transition: border-color 0.2s ease;
+    }
+    .search:focus-within { border-color: rgba(255, 255, 255, 0.28); }
+    .search input {
+      flex: 1; background: none; border: none; outline: none;
+      color: var(--text); font-family: inherit; font-size: 15px; padding: 10px 18px;
+    }
+    .search input::placeholder { color: rgba(255, 255, 255, 0.5); }
+    .search button {
+      background: #ffffff; color: #101010; border: none; border-radius: 999px;
+      font-family: inherit; font-size: 13px; font-weight: 600; padding: 10px 20px; cursor: pointer;
+      transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.18s ease;
+    }
+    .search button:hover { opacity: 0.9; transform: scale(1.02); }
+    .links { margin-top: 40px; display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; max-width: 640px; }
+    .link-chip {
+      display: inline-flex; align-items: center; gap: 9px;
+      background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text); text-decoration: none; font-size: 13.5px; font-weight: 500;
+      padding: 10px 18px; border-radius: 999px;
+      transition: border-color 0.2s ease, transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.2s ease;
+    }
+    .link-chip:hover { border-color: rgba(255, 255, 255, 0.28); background: rgba(0, 0, 0, 0.62); transform: translateY(-2px); }
+    .link-chip .dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, 0.6); }
+
+    /* ---------- custom context menu ---------- */
+    .ctx-menu {
+      position: fixed; z-index: 30; display: none;
+      background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px; padding: 6px; min-width: 150px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+    .ctx-menu.open { display: block; animation: ctxPop 0.18s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+    @keyframes ctxPop { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; } }
+    .ctx-menu button {
+      width: 100%; background: none; border: none; color: #ffffff;
+      font-family: inherit; font-size: 13.5px; font-weight: 500;
+      text-align: left; padding: 9px 14px; border-radius: 8px; cursor: pointer;
+      transition: background 0.16s ease;
+    }
+    .ctx-menu button:hover { background: rgba(255, 255, 255, 0.1); }
+
+    /* ---------- settings drawer (wider, pure black 50% + blur) ---------- */
+    .drawer-backdrop {
+      position: fixed; inset: 0; z-index: 10; background: rgba(0, 0, 0, 0.35);
+      opacity: 0; pointer-events: none; transition: opacity 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+    .drawer {
+      position: fixed; top: 0; right: 0; height: 100vh; width: 700px; max-width: 96vw;
+      background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border-left: 1px solid rgba(255, 255, 255, 0.12); z-index: 11;
+      transform: translateX(104%); will-change: transform;
+      transition: transform 0.38s cubic-bezier(0.2, 0.8, 0.2, 1);
+      overflow-y: auto; overscroll-behavior: contain;
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer-head {
+      position: sticky; top: 0; z-index: 3; display: flex; align-items: center;
+      justify-content: space-between; padding: 18px 26px;
+      background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 15px; font-weight: 700; color: #ffffff;
+    }
+    .drawer-head button {
+      background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14); color: #ffffff;
+      width: 32px; height: 32px; border-radius: 50%; cursor: pointer; font-size: 13px;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.18s ease, transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .drawer-head button:hover { background: rgba(255, 255, 255, 0.16); transform: scale(1.06); }
+    .drawer .page {
+      padding: 24px 22px 60px; max-width: none;
+      display: grid; grid-template-columns: 1fr 142px; gap: 20px; align-items: start;
+    }
+    .drawer .card {
+      background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    /* ---------- vertical category tabs on the right with smooth transform morph ---------- */
+    .tab-bar {
+      order: 2; position: sticky; top: 76px;
+      display: flex; flex-direction: column; gap: 6px; padding: 8px;
+      background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 14px;
+    }
+    .tab-btn {
+      width: 100%; display: flex; align-items: center; justify-content: flex-start; gap: 9px;
+      background: transparent; border: none; color: rgba(255, 255, 255, 0.65);
+      font-family: inherit; font-size: 13px; font-weight: 600;
+      padding: 10px 12px; border-radius: 10px; cursor: pointer; white-space: nowrap;
+      transition: background 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
+                  color 0.25s ease,
+                  transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .tab-btn:hover { color: #ffffff; background: rgba(255, 255, 255, 0.08); }
+    .tab-btn.active { background: #ffffff; color: #101010; transform: scale(1.02); }
+    .tab-pane { order: 1; display: none; min-width: 0; }
+    .drawer .footer { grid-column: 1 / -1; order: 3; }
+    .tab-pane.active {
+      display: block;
+      animation: tabMorph 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+    @keyframes tabMorph {
+      from { opacity: 0; transform: translateY(14px) scale(0.975); filter: blur(4px); }
+      to   { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+    }
+
+    /* ---------- smooth progressive-disclosure morph ---------- */
+    .expand-wrap {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transform: translateY(-6px);
+      transition: grid-template-rows 0.34s cubic-bezier(0.2, 0.8, 0.2, 1),
+                  opacity 0.28s ease,
+                  transform 0.34s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .expand-wrap > div { overflow: hidden; min-height: 0; }
+    .expand-wrap.open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .expand-wrap.open > div { overflow: visible; }
+
+    /* ---------- Liquid Glass (clean container — real WebGL shader renders inside) ---------- */
+    body.liquid-glass .search,
+    body.liquid-glass .link-chip,
+    body.liquid-glass .ctx-menu {
+      background: transparent;
+      border-radius: var(--lg-radius, 40px);
+      opacity: var(--lg-opacity, 1);
+      backdrop-filter: url(#lg-refract) blur(var(--lg-blur, 0px)) saturate(var(--lg-sat, 1)) brightness(var(--lg-bright, 1));
+      -webkit-backdrop-filter: url(#lg-refract) blur(var(--lg-blur, 0px)) saturate(var(--lg-sat, 1)) brightness(var(--lg-bright, 1));
+      border: 1px solid rgba(255, 255, 255, var(--lg-edge, 0.2));
+      box-shadow:
+        0 1px var(--lg-shadow-spread, 10px) rgba(0, 0, 0, var(--lg-shadow, 0.3));
+      transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+                  box-shadow 0.2s ease;
+    }
+    body.liquid-glass .link-chip:hover {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(255, 255, 255, 0.52);
+      transform: translateY(-2px);
+      box-shadow:
+        0 4px 16px rgba(0, 0, 0, 0.34),
+        inset 0 1px 0 rgba(255, 255, 255, 0.68),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.22);
+    }
+    body.liquid-glass .link-chip:active,
+    body.liquid-glass .search button:active {
+      transform: scale(0.97);
+    }
+    body.liquid-glass .search button {
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.42);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      box-shadow:
+        0 1px 8px rgba(0, 0, 0, 0.25),
+        inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    }
+    body.liquid-glass .search button:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+    .drawer .header { margin-bottom: 28px; }
+    .drawer .header h1 { font-size: 20px; }
+    .drawer .header p { font-size: 13px; }
+
+    /* ---------- falling snow canvas ---------- */
+    .snow-canvas { position: fixed; inset: 0; z-index: 2; pointer-events: none; display: none; }
+    .snow-canvas.on { display: block; }
+
+    /* ---------- opening-only CRT effect (does not stay on content/background) ---------- */
+    body.open-crt { animation: crtOpen var(--fx-duration, 0.7s) cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+    @keyframes crtOpen {
+      0%   { transform: scaleY(0.004) scaleX(0.7); filter: brightness(4); opacity: 0; }
+      40%  { transform: scaleY(0.004) scaleX(1);   filter: brightness(2.5); opacity: 1; }
+      65%  { transform: scaleY(1.02) scaleX(1);    filter: brightness(1.2); }
+      100% { transform: none; filter: none; opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute;pointer-events:none;" aria-hidden="true">
+    <defs>
+      <filter id="lg-refract" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+        <feTurbulence id="lgTurb" type="fractalNoise" baseFrequency="0.012 0.016" numOctaves="2" seed="7" result="noise"/>
+        <feGaussianBlur id="lgNoiseBlur" in="noise" stdDeviation="2.5" result="softNoise"/>
+        <!-- R channel -->
+        <feDisplacementMap id="lgDispR" in="SourceGraphic" in2="softNoise" scale="48" xChannelSelector="R" yChannelSelector="G" result="dispR"/>
+        <feColorMatrix in="dispR" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="r"/>
+        <!-- G channel -->
+        <feDisplacementMap id="lgDispG" in="SourceGraphic" in2="softNoise" scale="38" xChannelSelector="R" yChannelSelector="G" result="dispG"/>
+        <feColorMatrix in="dispG" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="g"/>
+        <!-- B channel -->
+        <feDisplacementMap id="lgDispB" in="SourceGraphic" in2="softNoise" scale="28" xChannelSelector="R" yChannelSelector="G" result="dispB"/>
+        <feColorMatrix in="dispB" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="b"/>
+        <!-- Recombine RGB -->
+        <feBlend in="r" in2="g" mode="screen" result="rg"/>
+        <feBlend in="rg" in2="b" mode="screen" result="combined"/>
+        <!-- Real blur inside filter -->
+        <feGaussianBlur id="lgBlurNode" in="combined" stdDeviation="0"/>
+      </filter>
+    </defs>
+  </svg>
+  <div class="bg-layer" id="bgLayer"></div>
+  <div class="bg-overlay" id="bgOverlay"></div>
+  <canvas id="snowCanvas" class="snow-canvas"></canvas>
+  <div class="crt-overlay"></div>
+
+  <main class="nt">
+    <div class="clock" id="clock">00:00</div>
+    <div class="date" id="date"></div>
+
+    <form class="search" id="searchForm">
+      <input type="text" id="searchInput" placeholder="Search the web…" autocomplete="off">
+      <button type="submit">Search</button>
+    </form>
+
+    <div class="links" id="links"></div>
+  </main>
+
+  <!-- settings drawer -->
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="drawer" id="settingsDrawer">
+    <div class="drawer-head">
+      <span style="display:flex;align-items:center;gap:8px;"><svg class="lucide" viewBox="0 0 24 24"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>Settings</span>
+      <button id="drawerClose" title="Close"><svg class="lucide" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    </div>
+    <div class="page">
+      <!-- Category Tabs -->
+      <nav class="tab-bar" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="style">
+          <svg class="lucide" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+          Style
+        </button>
+        <button type="button" class="tab-btn" data-tab="newtab">
+          <svg class="lucide" viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+          New Tab
+        </button>
+        <button type="button" class="tab-btn" data-tab="layout">
+          <svg class="lucide" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+          Layout
+        </button>
+        <button type="button" class="tab-btn" data-tab="links">
+          <svg class="lucide" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          Links
+        </button>
+        <button type="button" class="tab-btn" data-tab="effects">
+          <svg class="lucide" viewBox="0 0 24 24"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>
+          Effects
+        </button>
+        <button type="button" class="tab-btn" data-tab="bypass">
+          <svg class="lucide" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m4.243 5.21 14.39 12.472"/></svg>
+          Bypass
+        </button>
+        <button type="button" class="tab-btn" data-tab="backup">
+          <svg class="lucide" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 12A9 3 0 0 0 21 12"/><path d="M3 5V19A9 3 0 0 0 15 21.84"/><path d="M21 5V8"/><path d="M21 12L18 17H22L19 22"/></svg>
+          Backup
+        </button>
+      </nav>
+
+      <div class="tab-pane active" data-pane="style">
+      <!-- Appearance -->
+      <div class="section">
+        <div class="section-title"><svg class="lucide" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>Appearance</div>
+        <div class="card">
+          <div class="row">
+            <div>
+              <div class="row-label">Theme</div>
+              <div class="row-desc">Dark (#101010 / #161616) or light (white)</div>
+            </div>
+            <select id="themeSelect">
+              <option value="dark">Dark</option>
+              <option value="light">Light</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Font -->
+      <div class="section">
+        <div class="section-title"><svg class="lucide" viewBox="0 0 24 24"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" x2="15" y1="20" y2="20"/><line x1="12" x2="12" y1="4" y2="20"/></svg>Custom Font</div>
+        <div class="card">
+          <div class="row">
+            <div>
+              <div class="row-label">Enable custom font</div>
+              <div class="row-desc">Apply Inter to all websites</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="fontEnabled"><span class="track"></span></label>
+          </div>
+          <div class="row">
+            <div>
+              <div class="row-label">Font family</div>
+              <div class="row-desc">Bundled Inter or a system font</div>
+            </div>
+            <select id="fontFamily">
+              <option value="Inter">Inter (bundled)</option>
+              <option value="system-ui">System UI</option>
+              <option value="Segoe UI">Segoe UI</option>
+              <option value="Roboto">Roboto</option>
+              <option value="Georgia">Georgia</option>
+              <option value="Courier New">Courier New</option>
+            </select>
+          </div>
+          <div class="row">
+            <div>
+              <div class="row-label">Base font size</div>
+              <div class="row-desc">Body text size on websites</div>
+            </div>
+            <div class="slider-wrap">
+              <input type="range" id="fontSize" min="12" max="22" step="1" value="16">
+              <output id="fontSizeOut">16px</output>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Accent -->
+      <div class="section">
+        <div class="section-title"><svg class="lucide" viewBox="0 0 24 24"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></svg>Accent Color</div>
+        <div class="card">
+          <div class="row">
+            <div>
+              <div class="row-label">Enable accent</div>
+              <div class="row-desc">Links, text selection, focus rings &amp; scrollbar</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="accentEnabled"><span class="track"></span></label>
+          </div>
+          <div class="row">
+            <div>
+              <div class="row-label">Accent color</div>
+              <div class="row-desc">Pick a color or use a preset</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:14px;">
+              <div class="presets" id="presets"></div>
+              <input type="color" id="accentColor" value="#ffffff">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Custom Font -->
+      <div class="section">
+        <div class="section-title"><svg class="lucide" viewBox="0 0 24 24"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" x2="15" y1="20" y2="20"/><line x1="12" x2="12" y1="4" y2="20"/></svg>Custom Font</div>
+        <div class="card">
+          <div class="row">
+            <div>
+              <div class="row-label">Enable custom font</div>
+              <div class="row-desc">Apply Inter to all websites</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="fontEnabled"><span class="track"></span></label>
+          </div>
+          <div class="row">
+            <div>
+              <div class="row-label">Font family</div>
+              <div class="row-desc">Bundled Inter or a system font</div>
+            </div>
+            <select id="fontFamily">
+              <option value="Inter">Inter (bundled)</option>
+              <option value="system-ui">System UI</option>
+              <option value="Segoe UI">Segoe UI</option>
+              <option value="Roboto">Roboto</option>
+              <option value="Georgia">Georgia</option>
+              <option value="Courier New">Courier New</option>
+            </select>
+          </div>
+          <div class="row">
+            <div>
+              <div class="row-label">Base font size</div>
+              <div class="row-desc">Body text size on websites</div>
+            </div>
+            <div class="slider-wrap">
+              <input type="range" id="fontSize" min="12" max="22" step="1" value="16">
+              <output id="fontSizeOut">16px</output>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Accent -->
+      <div class="section">
+        <div class="section-title"><svg class="lucide" viewBox="0 0 24 24"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></svg>Accent Color</div>
+        <div class="card">
+          <div class="row">
+            <div>
+              <div class="row-label">Enable accent</div>
+              <div class="row-desc">Links, text selection, focus rings &amp; scrollbar</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="accentEnabled"><span class="track"></span></label>
+          </div>
+          <div class="row">
+            <div>
+              <div class="row-label">Accent color</div>
+              <div class="row-desc">Pick a color or use a preset</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:14px;">
+              <div class="presets" id="presets"></div>
+              <input type="color" id="accentColor" value="#ffffff">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Line height -->
+      <div class="section">
+        <div class="section-title"><svg class="lucide" viewBox="0 0 24 24"><line x1="3" x2="21" y1="6" y2="6"/><line x1="3" x2="21" y1="12" y2="12"/><line x1="3" x2="21" y1="18" y2="18"/></svg>Text Height</div>
+        <div class="card">
+          <div class="row">
+            <div>
+              <div class="row-label">Enable line height</div>
+              <div class="row-desc">Adjust vertical rhythm of text</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="lineHeightEnabled"><span class="track"></span></label>
+          </div>
+          <div class="row">
+            <div>
+              <div class="row-label">Line height</div>
+              <div class="row-desc">1.0 = tight · 2.5 = airy</div>
+            </div>
+            <div class="slider-wrap">
+              <input type="range" id="lineHeight" min="1" max="2.5" step="0.05" value="1.6">
+              <output id="lineHeightOut">1.60</output>
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <div class="row-label">Letter spacing</div>
+              <div class="row-desc">Space between characters</div>
+            </div>
+            <div class="slider-wrap">
+              <input type="range" id="letterSpacing" min="-1" max="3" step="0.1" value="0">
+              <output id="letterSpacingOut">0.0px</output>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      </div>
+
+      <div class="tab-pane" data-pane="bypass">
+      <!-- Bypass -->
+      <div class="section">
+        <div class="section-title"><svg class="lucide" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m4.243 5.21 14.39 12.472"/></svg>Bypass Rules</div>
+        <div class="card">
+          <div id="rulesList"></div>
+          <div class="rule-form">
+            <input type="text" id="ruleFrom" placeholder="From — e.g. ||youtube.com">
+            <input type="text" id="ruleTo" placeholder="To — full URL (empty = block)">
+            <button class="btn" id="addRule">Add</button>
+          </div>
+          <div class="hint">
+            Leave <b>To</b> empty to block the site. Use <b>||domain.com</b> to match a domain and all its subdomains.
+            Rules apply to page loads only and take effect immediately.
+          </div>
+        </div>
+      </div>
+
+      </div>
+
+      <div class="tab-pane" data-pane="newtab">
+      <!-- New tab -->
+      <div class="section">
+        <div class="section-title"><svg class="lucide" viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>New Tab Page</div>
+        <div class="card">
+          <div class="row">
+            <div>
+              <div class="row-label">Clock &amp; date</div>
+              <div class="row-desc">Show time on the new tab page</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="ntClock"><span class="track"></span></label>
+          </div>
+          <div class="row">
+            <div>
+              <div class="row-label">Search box</div>
+              <div class="row-desc">Search with your default engine</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="ntSearch"><span class="track"></span></label>
+          </div>
+          <div class="row">
+            <div>
+              <div class="row-label">Background</div>
+              <div class="row-desc">Custom image or video wallpaper</div>
+            </div>
+            <select id="ntBgType">
+              <option value="none">Black</option>
+              <option value="image">Image</option>
+              <option value="video">Video</option>
+            </select>
+          </div>
+          <div class="expand-wrap" id="ntBgDetails"><div>
+          <div class="row" id="ntBgUrlRow">
+            <div>
+              <div class="row-label">Background URL</div>
+              <div class="row-desc">Direct link to an image or video file</div>
+            </div>
+            <input type="url" id="ntBgUrl" placeholder="https://…" style="min-width:240px;">
+          </div>
+          <div class="row" id="ntBgUploadRow">
+            <div>
+              <div class="row-label">Upload from device</div>
+              <div class="row-desc">Pick an image or video file from your system</div>
+            </div>
+            <div class="btn-row">
+              <label class="btn ghost sm" for="ntBgFile" style="cursor:pointer;">Choose file</label>
+              <button class="btn danger sm" id="ntBgRemove">Remove</button>
+            </div>
+            <input type="file" id="ntBgFile" accept="image/*" hidden>
+          </div>
+          <div class="row">
+            <div>
+              <div class="row-label">Dark overlay</div>
+              <div class="row-desc">Dim the wallpaper for readability</div>
+            </div>
+            <div class="slider-wrap">
+              <input type="range" id="ntBgOverlay" min="0" max="0.9" step="0.05" value="0.5">
+              <output id="ntBgOverlayOut">50%</output>
+            </div>
+          </div>
+          <div class="row" id="ntBgSoundRow">
+            <div>
+              <div class="row-label">Video sound</div>
+              <div class="row-desc">Unmute or mute the background video audio</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="ntBgSound"><span class="track"></span></label>
+          </div>
+          <div class="row">
+            <div>
+              <div class="row-label">Background fit</div>
+              <div class="row-desc">Fill (cover), Fit (contain), or Stretch</div>
+            </div>
+            <select id="ntBgFit">
+              <option value="cover">Fill</option>
+              <option value="contain">Fit</option>
+              <option value="fill">Stretch</option>
+            </select>
+          </div>
+          </div></div>
+          <div class="row">
+            <div>
+              <div class="row-label">Persian digits</div>
+              <div class="row-desc">Use ۰۱۲۳۴۵۶۷۸۹ for clock &amp; date</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="ntPersianDigits"><span class="track"></span></label>
+          </div>
+          <div class="row">
+            <div>
+              <div class="row-label">Persian calendar</div>
+              <div class="row-desc">Display Solar Hijri (Jalali) date</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="ntPersianCalendar"><span class="track"></span></label>
+          </div>
+          <div class="row">
+            <div>
+              <div class="row-label">Tab title</div>
+              <div class="row-desc">Custom name shown in the browser tab bar</div>
+            </div>
+            <input type="text" id="ntTabTitle" placeholder="New Tab" style="min-width:190px;">
+          </div>
+          <div class="row">
+            <div>
+              <div class="row-label">Tab icon URL</div>
+              <div class="row-desc">Custom favicon URL for the tab bar</div>
+            </div>
+            <input type="url" id="ntTabIcon" placeholder="https://…/icon.png" style="min-width:190px;">
+          </div>
+        </div>
+      </div>
+
+      </div>
+
+      <div class="tab-pane" data-pane="layout">
+      <!-- Layout -->
+      <div class="section">
+        <div class="section-title"><svg class="lucide" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>Layout</div>
+        <div class="card">
+          <div class="row">
+            <div>
+              <div class="row-label">Vertical position</div>
+              <div class="row-desc">Place items at top, center, or bottom</div>
+            </div>
+            <select id="ntAlignY">
+              <option value="flex-start">Top</option>
+              <option value="center">Center</option>
+              <option value="flex-end">Bottom</option>
+            </select>
+          </div>
+          <div class="row">
+            <div>
+              <div class="row-label">Horizontal position</div>
+              <div class="row-desc">Align items left, center, or right</div>
+            </div>
+            <select id="ntAlignX">
+              <option value="flex-start">Left</option>
+              <option value="center">Center</option>
+              <option value="flex-end">Right</option>
+            </select>
+          </div>
+          <div class="row">
+            <div>
+              <div class="row-label">Clock size</div>
+              <div class="row-desc">Adjust the clock font size</div>
+            </div>
+            <div class="slider-wrap">
+              <input type="range" id="ntClockSize" min="40" max="140" step="2" value="84">
+              <output id="ntClockSizeOut">84px</output>
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <div class="row-label">Spacing</div>
+              <div class="row-desc">Gap between clock, search &amp; links</div>
+            </div>
+            <div class="slider-wrap">
+              <input type="range" id="ntGap" min="12" max="80" step="2" value="36">
+              <output id="ntGapOut">36px</output>
+            </div>
+          </div>
+        </div>
+      </div>
+      </div>
+
+      <div class="tab-pane" data-pane="links">
+      <!-- Quick Links -->
+      <div class="section">
+        <div class="section-title"><svg class="lucide" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>Quick Links</div>
+        <div class="card">
+          <div class="row" style="align-items:flex-start;">
+            <div>
+              <div class="row-label">Quick links</div>
+              <div class="row-desc">One per line — Title | https://url</div>
+            </div>
+          </div>
+          <textarea id="ntLinks" rows="6" style="width:100%; background:rgba(16,16,16,0.7); border:1px solid rgba(255,255,255,0.14); color:#ffffff; border-radius:10px; padding:12px; font-family:inherit; font-size:13.5px; resize:vertical; outline:none;"></textarea>
+          <div style="margin-top:12px;">
+            <button class="btn sm" id="saveLinks">Save links</button>
+          </div>
+        </div>
+      </div>
+      </div>
+
+      <div class="tab-pane" data-pane="effects">
+      <!-- Effects -->
+      <div class="section">
+        <div class="section-title"><svg class="lucide" viewBox="0 0 24 24"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>Effects</div>
+        <div class="card">
+          <div class="row">
+            <div>
+              <div class="row-label">Open effect (CRT)</div>
+              <div class="row-desc">CRT power-on animation only when opening a new tab</div>
+            </div>
+            <select id="ntEffect">
+              <option value="none">None</option>
+              <option value="crt">CRT TV (open only)</option>
+            </select>
+          </div>
+          <div class="row">
+            <div>
+              <div class="row-label">Effect duration</div>
+              <div class="row-desc">0.00s (instant) · 2.00s (slow)</div>
+            </div>
+            <div class="slider-wrap">
+              <input type="range" id="ntEffectDuration" min="0" max="2" step="0.05" value="0.7">
+              <output id="ntEffectDurationOut">0.70s</output>
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <div class="row-label">Falling snow</div>
+              <div class="row-desc">Realistic snow particles drifting downward</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="ntSnow"><span class="track"></span></label>
+          </div>
+          <div class="row">
+            <div>
+              <div class="row-label">Liquid glass</div>
+              <div class="row-desc">Real optical refraction glass on New Tab items</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="ntLiquidGlass"><span class="track"></span></label>
+          </div>
+          <div class="expand-wrap" id="ntLgDetails"><div>
+            <div class="row"><div><div class="row-label">Blur Amount</div></div><div class="slider-wrap"><input type="range" id="lgBlur" min="0" max="1" step="0.01" value="0"><output id="lgBlurOut">0</output></div></div>
+            <div class="row"><div><div class="row-label">Refraction</div></div><div class="slider-wrap"><input type="range" id="lgRefract" min="0" max="2" step="0.01" value="0.69"><output id="lgRefractOut">0.69</output></div></div>
+            <div class="row"><div><div class="row-label">Chrom. Aberration</div></div><div class="slider-wrap"><input type="range" id="lgChrom" min="0" max="1" step="0.01" value="0.3"><output id="lgChromOut">0.3</output></div></div>
+            <div class="row"><div><div class="row-label">Edge Highlight</div></div><div class="slider-wrap"><input type="range" id="lgEdge" min="0" max="1" step="0.01" value="0.05"><output id="lgEdgeOut">0.05</output></div></div>
+            <div class="row"><div><div class="row-label">Specular</div></div><div class="slider-wrap"><input type="range" id="lgSpec" min="0" max="1" step="0.01" value="0"><output id="lgSpecOut">0</output></div></div>
+            <div class="row"><div><div class="row-label">Fresnel</div></div><div class="slider-wrap"><input type="range" id="lgFresnel" min="0" max="1" step="0.01" value="0.36"><output id="lgFresnelOut">0.36</output></div></div>
+            <div class="row"><div><div class="row-label">Distortion</div></div><div class="slider-wrap"><input type="range" id="lgDistort" min="0" max="1" step="0.01" value="0"><output id="lgDistortOut">0</output></div></div>
+            <div class="row"><div><div class="row-label">Corner Radius</div></div><div class="slider-wrap"><input type="range" id="lgRadius" min="0" max="100" step="1" value="40"><output id="lgRadiusOut">40</output></div></div>
+            <div class="row"><div><div class="row-label">Z-Radius</div></div><div class="slider-wrap"><input type="range" id="lgZRadius" min="0" max="100" step="1" value="40"><output id="lgZRadiusOut">40</output></div></div>
+            <div class="row"><div><div class="row-label">Opacity</div></div><div class="slider-wrap"><input type="range" id="lgOpacity" min="0" max="1" step="0.01" value="1"><output id="lgOpacityOut">1</output></div></div>
+            <div class="row"><div><div class="row-label">Saturation</div></div><div class="slider-wrap"><input type="range" id="lgSat" min="-1" max="1" step="0.05" value="0"><output id="lgSatOut">0</output></div></div>
+            <div class="row"><div><div class="row-label">Brightness</div></div><div class="slider-wrap"><input type="range" id="lgBright" min="-0.5" max="0.5" step="0.05" value="0"><output id="lgBrightOut">0</output></div></div>
+            <div class="row"><div><div class="row-label">Shadow Opacity</div></div><div class="slider-wrap"><input type="range" id="lgShadow" min="0" max="1" step="0.01" value="0.3"><output id="lgShadowOut">0.3</output></div></div>
+            <div class="row"><div><div class="row-label">Shadow Spread</div></div><div class="slider-wrap"><input type="range" id="lgShadowSpread" min="0" max="40" step="1" value="10"><output id="lgShadowSpreadOut">10</output></div></div>
+            <div class="row"><div><div class="row-label">Bevel Mode</div></div><div class="slider-wrap"><input type="range" id="lgBevel" min="0" max="1" step="1" value="0"><output id="lgBevelOut">0</output></div></div>
+          </div></div>
+        </div>
+      </div>
+      </div>
+
+      <div class="tab-pane" data-pane="backup">
+      <!-- Backup -->
+      <div class="section">
+        <div class="section-title"><svg class="lucide" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 12A9 3 0 0 0 21 12"/><path d="M3 5V19A9 3 0 0 0 15 21.84"/><path d="M21 5V8"/><path d="M21 12L18 17H22L19 22"/></svg>Backup</div>
+        <div class="card">
+          <div class="row">
+            <div>
+              <div class="row-label">Check for updates</div>
+              <div class="row-desc" id="updateStatus">Installed: v1.0.0 · GitHub fusagein/GOD-Tweaker</div>
+            </div>
+            <button class="btn" id="checkUpdateBtn">Check</button>
+          </div>
+          <div class="row">
+            <div>
+              <div class="row-label">Export backup</div>
+              <div class="row-desc">Download all settings as a JSON file</div>
+            </div>
+            <button class="btn" id="exportBtn">Export</button>
+          </div>
+          <div class="row">
+            <div>
+              <div class="row-label">Import backup</div>
+              <div class="row-desc">Restore settings from a backup file</div>
+            </div>
+            <label class="btn ghost" for="importFile" style="cursor:pointer;">Import</label>
+            <input type="file" id="importFile" accept=".json,application/json" hidden>
+          </div>
+          <div class="row">
+            <div>
+              <div class="row-label">Reset everything</div>
+              <div class="row-desc">Restore factory defaults</div>
+            </div>
+            <button class="btn danger" id="resetBtn">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      </div>
+
+      <div class="footer">
+        <span>GOD Tweaker v1.0.0</span>
+        <span>Manifest V3 · Inter · #101010 / #161616</span>
+      </div>
+    </div>
+  </aside>
+
+  <div class="ctx-menu" id="ctxMenu">
+    <button type="button" id="ctxSettings" style="display:flex;align-items:center;gap:8px;"><svg class="lucide" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>Settings</button>
+  </div>
+  <div class="toast" id="toast"></div>
+  <script src="bgdb.js"></script>
+  <script src="dropdown.js"></script>
+  <script src="newtab.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

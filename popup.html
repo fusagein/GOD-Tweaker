@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>GOD Tweaker</title>
+  <link rel="stylesheet" href="ui.css">
+  <style>
+    body { width: 320px; }
+    .popup { padding: 20px; }
+    .popup-head { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+    .popup-head img { width: 26px; height: 26px; border-radius: 6px; }
+    .popup-head h1 { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+    .popup-head .spacer { flex: 1; }
+    .icon-link {
+      background: none; border: none; color: var(--text-dim); cursor: pointer;
+      font-size: 16px; padding: 4px; transition: color 0.15s ease;
+    }
+    .icon-link:hover { color: var(--text); }
+    .row { padding: 11px 0; }
+    .slider-wrap { min-width: 150px; }
+    .popup-foot { margin-top: 16px; }
+    .popup-foot .btn { width: 100%; }
+  </style>
+</head>
+<body>
+  <div class="popup">
+    <div class="popup-head">
+      <img src="icons/icon48.png" alt="">
+      <h1>GOD Tweaker</h1>
+      <div class="spacer"></div>
+      <button class="icon-link" id="themeBtn" title="Toggle theme">◐</button>
+      <button class="icon-link" id="openOptions" title="All settings">⚙</button>
+    </div>
+
+    <div class="row">
+      <div>
+        <div class="row-label">Custom Font</div>
+        <div class="row-desc">Inter on every website</div>
+      </div>
+      <label class="switch"><input type="checkbox" id="fontEnabled"><span class="track"></span></label>
+    </div>
+
+    <div class="row">
+      <div>
+        <div class="row-label">Accent Color</div>
+        <div class="row-desc">Links, selection &amp; scrollbar</div>
+      </div>
+      <div style="display:flex; align-items:center; gap:10px;">
+        <input type="color" id="accentColor" value="#ffffff">
+        <label class="switch"><input type="checkbox" id="accentEnabled"><span class="track"></span></label>
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <div class="row-label">Line Height</div>
+        <div class="row-desc">Text spacing on pages</div>
+      </div>
+      <div class="slider-wrap">
+        <input type="range" id="lineHeight" min="1" max="2.5" step="0.05" value="1.6">
+        <output id="lineHeightOut">1.60</output>
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <div class="row-label">Line Height On</div>
+        <div class="row-desc">Apply spacing to websites</div>
+      </div>
+      <label class="switch"><input type="checkbox" id="lineHeightEnabled"><span class="track"></span></label>
+    </div>
+
+    <div class="popup-foot">
+      <button class="btn ghost" id="openOptions2">All Settings →</button>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+  <script src="popup.js"></script>
+</body>
+</html>
