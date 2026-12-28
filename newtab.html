@@ -125,22 +125,33 @@
       border: 1px solid rgba(255, 255, 255, 0.1);
     }
 
-    /* ---------- vertical category tabs on the right with smooth transform morph ---------- */
+    /* ---------- quick links: pill vs card ---------- */
+    .links.cards { gap: 14px; max-width: 720px; }
+    .links.cards .link-chip {
+      min-width: 118px; min-height: 82px;
+      flex-direction: column; justify-content: center; gap: 10px;
+      border-radius: 18px; padding: 16px 20px; font-size: 13.5px;
+    }
+    .links.cards .link-chip .dot { width: 10px; height: 10px; }
+
+    /* ---------- vertical category tabs on the right (large & evenly spaced) ---------- */
     .tab-bar {
       order: 2; position: sticky; top: 76px;
-      display: flex; flex-direction: column; gap: 6px; padding: 8px;
+      min-height: calc(100vh - 110px);
+      display: flex; flex-direction: column; justify-content: space-between; gap: 10px; padding: 10px;
       background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
-      border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 16px;
     }
     .tab-btn {
-      width: 100%; display: flex; align-items: center; justify-content: flex-start; gap: 9px;
-      background: transparent; border: none; color: rgba(255, 255, 255, 0.65);
+      flex: 1; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
+      background: transparent; border: none; color: rgba(255, 255, 255, 0.68);
       font-family: inherit; font-size: 13px; font-weight: 600;
-      padding: 10px 12px; border-radius: 10px; cursor: pointer; white-space: nowrap;
+      padding: 14px 12px; border-radius: 12px; cursor: pointer; white-space: nowrap;
       transition: background 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
                   color 0.25s ease,
                   transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
     }
+    .tab-btn .lucide { width: 18px; height: 18px; }
     .tab-btn:hover { color: #ffffff; background: rgba(255, 255, 255, 0.08); }
     .tab-btn.active { background: #ffffff; color: #101010; transform: scale(1.02); }
     .tab-pane { order: 1; display: none; min-width: 0; }
@@ -676,6 +687,16 @@
       <div class="section">
         <div class="section-title"><svg class="lucide" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>Quick Links</div>
         <div class="card">
+          <div class="row">
+            <div>
+              <div class="row-label">Link style</div>
+              <div class="row-desc">Display quick links as pills or cards</div>
+            </div>
+            <select id="ntLinkStyle">
+              <option value="pill">Pill</option>
+              <option value="card">Card</option>
+            </select>
+          </div>
           <div class="row" style="align-items:flex-start;">
             <div>
               <div class="row-label">Quick links</div>
@@ -758,7 +779,7 @@
           <div class="row">
             <div>
               <div class="row-label">Check for updates</div>
-              <div class="row-desc" id="updateStatus">Installed: v1.0.0 · GitHub fusagein/GOD-Tweaker</div>
+              <div class="row-desc" id="updateStatus">Installed: v1.1.0 · GitHub fusagein/GOD-Tweaker</div>
             </div>
             <button class="btn" id="checkUpdateBtn">Check</button>
           </div>

@@ -287,6 +287,7 @@
     $("searchForm").style.display = snap.showSearch === false ? "none" : "";
 
     const wrap = $("links");
+    wrap.classList.toggle("cards", snap.linkStyle === "card");
     wrap.innerHTML = "";
     for (const link of snap.links || []) {
       const a = document.createElement("a");
@@ -312,6 +313,7 @@
       persianDigits: !!nt.persianDigits,
       persianCalendar: !!nt.persianCalendar,
       layout: nt.layout || { alignY: "center", alignX: "center", clockSize: 84, gap: 36 },
+      linkStyle: nt.linkStyle || "pill",
       showClock: nt.showClock !== false,
       showSearch: nt.showSearch !== false,
       links: nt.links || []

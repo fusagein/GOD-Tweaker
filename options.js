@@ -93,6 +93,7 @@ async function load() {
   const gap = lay.gap ?? 36;
   $("ntGap").value = gap;
   $("ntGapOut").textContent = `${gap}px`;
+  $("ntLinkStyle").value = s.newtab?.linkStyle || "pill";
   syncBgRows();
   $("ntLinks").value = (s.newtab?.links || [])
     .map((l) => `${l.title} | ${l.url}`)
@@ -525,6 +526,12 @@ $("ntGap").addEventListener("input", (e) => {
     const s = await getSettings();
     await save({ newtab: { ...s.newtab, layout: { ...(s.newtab?.layout || {}), gap: v } } });
   }, 150);
+});
+
+$("ntLinkStyle").addEventListener("change", async (e) => {
+  const s = await getSettings();
+  await save({ newtab: { ...s.newtab, linkStyle: e.target.value } });
+  $("links").classList.toggle("cards", e.target.value === "card");
 });
 
 $("saveLinks").addEventListener("click", async () => {

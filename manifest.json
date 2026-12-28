@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "GOD Tweaker",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "The ultimate Chrome personalization tweaker — custom fonts, accents, line height, bypass rules, a powerful new tab page and full backup.",
   "permissions": [
     "storage",

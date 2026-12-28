@@ -35,6 +35,7 @@ const DEFAULT_SETTINGS = {
       clockSize: 84,
       gap: 36
     },
+    linkStyle: "pill",
     links: [
       { title: "YouTube", url: "https://www.youtube.com" },
       { title: "GitHub", url: "https://github.com" },
